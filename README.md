@@ -1,57 +1,89 @@
 <p align="center">
-  <img src="assets/icon.png" width="88" height="88" alt="Proxifier Switch icon">
+  <img src="assets/icon.png" width="84" height="84" alt="Proxifier Switch icon">
 </p>
 
 <h1 align="center">Proxifier Switch</h1>
 
 <p align="center">
-  Stop Proxifier and its Windows driver before playing Apex Legends. Start both again after the game.
+  Stop Proxifier and its driver before playing Apex Legends. Start both again after the game.
 </p>
 
 <p align="center">
-  <a href="https://github.com/Jhnvlglmlbrt/proxifier-switch/raw/refs/heads/main/dist/ProxifierSwitch.exe"><strong>Download Proxifier Switch 1.2.1 for Windows x64</strong></a>
+  <strong>C#</strong> · Windows Forms · .NET Framework 4.8 · Windows Batch
+</p>
+
+<p align="center">
+  <a href="https://github.com/Jhnvlglmlbrt/proxifier-switch/raw/refs/heads/main/dist/ProxifierSwitch.exe"><strong>Download v1.2.1 for Windows x64</strong></a>
   · <a href="dist/SHA256SUMS.txt">SHA-256</a>
+  · <a href="#build-and-test">Build from source</a>
 </p>
 
 ## Why I built it
 
-Apex Legends refused to launch on my PC while Proxifier was running. Closing the window could leave Proxifier in the system tray, and even after I exited the app, its driver could still be active.
+Apex Legends refused to launch on my PC while Proxifier was running. Closing the window could leave Proxifier in the system tray. Even after I exited the app, its driver could still be active.
 
-I wanted to play without uninstalling Proxifier or running commands as administrator every time. Switch lets me stop both components before I play and bring them back afterward. It leaves my profiles and driver startup settings alone.
+I built Switch so I could turn both off before a game without uninstalling Proxifier or typing commands every time. It keeps my profiles and driver startup settings intact. I decide when to switch them back on.
 
-## How to use it
+## Quick start
 
-Download `ProxifierSwitch.exe` and open it. Windows asks for administrator rights to control the driver. The interface is in Russian and refreshes every two seconds.
-
-| When | Button | What happens |
-| --- | --- | --- |
-| Before launching Apex | **Остановить** · Stop | Switch asks Proxifier to exit, waits for the process to finish, then stops `ProxifierDrv`. |
-| After closing Apex | **Запустить** · Start | Switch starts the driver, waits for Windows to report that it is running, then opens Proxifier. |
-
-Wait for **Драйвер остановлен** (driver stopped) and **Proxifier закрыт** (app closed) before starting the game.
+You need 64-bit Windows, .NET Framework 4.8 and administrator access. Switch targets **Proxifier Standard Edition 4.14** with its driver installed. It looks for the app at `%ProgramFiles(x86)%\Proxifier\Proxifier.exe`. The portable edition is unsupported.
 
 > [!WARNING]
-> While Proxifier is off, applications may connect directly. Close or pause anything that must always use the proxy before pressing Stop.
+> Applications may connect directly while Proxifier is off. Pause any applications that must always use the proxy before pressing Stop.
 
-If Proxifier is waiting for input, respond to its dialog and try again. If it stops responding, Switch asks before forcing it to close. Save pending changes first.
+1. Download `ProxifierSwitch.exe` and open it. Windows asks for administrator rights to control the driver.
+2. Before launching Apex, press **Остановить** (Stop). Wait for **Драйвер остановлен** (driver stopped) and **Proxifier закрыт** (app closed).
+3. After closing Apex, press **Запустить** (Start). Wait for **Драйвер работает** (driver running) and **Proxifier открыт** (app open).
 
-Switch only controls Proxifier and its driver. It leaves Apex Legends and its anti-cheat software untouched. Other launch errors may have different causes.
+| Proxifier and driver running | Proxifier closed and driver stopped |
+| :---: | :---: |
+| ![Running state with Stop enabled](assets/running.png) | ![Stopped state with Start enabled](assets/stopped.png) |
 
-## Requirements
+*The examples use simulated states. The Russian interface refreshes every two seconds while idle.*
 
-- Windows x64 with .NET Framework 4.8 and administrator access.
-- Proxifier Standard Edition for Windows. This version targets 4.14 installed at `C:\Program Files (x86)\Proxifier\Proxifier.exe`.
-- Proxifier and its driver must already be installed. The portable edition uses a different setup.
+Switch checks the local process and driver status. It does not test the proxy connection, launch Apex, or modify the game or its anti-cheat software.
+
+## Languages and technologies
+
+| Language | What it does | Source |
+| --- | --- | --- |
+| **C#** | Implements the Windows Forms interface, driver control, process checks and automated tests. | [Application](src/) · [Tests](tests/) |
+| **Windows Batch** | Runs the 64-bit C# compiler, embeds the icon and manifest, and runs the test suite. | [build.cmd](build.cmd) · [test.cmd](test.cmd) |
+
+The [XML manifest](src/app.manifest) requests administrator rights and declares DPI awareness. PowerShell is used below to run commands and verify the download.
+
+### How switching works
+
+- **Stop** — [ProxifierExit.cs](src/ProxifierExit.cs) uses Win32 APIs through P/Invoke to find the Proxifier window and send its **File → Exit** command, even when the window is hidden in the tray. [ProxifierApp.cs](src/ProxifierApp.cs) checks the executable path and Windows session, then waits for the process to exit before Switch stops the driver.
+- **Start** — [Switch.cs](src/Switch.cs) uses the .NET `ServiceController` class to start `ProxifierDrv`. Once Windows reports that the driver is running, Switch opens Proxifier if needed.
+
+## Troubleshooting
+
+| Symptom | What to do |
+| --- | --- |
+| Proxifier is waiting for input | Answer the dialog in Proxifier, then press Stop again. |
+| Proxifier won't exit | Save pending changes first. Switch asks before forcing the process to close. Choose **Нет** (No) to cancel. |
+| The driver is running but Proxifier is closed | Press Start to reopen the app. Check the installation path if it fails. |
+| Switch reports another copy or session | Close the other instance manually. Switch refuses to stop a different copy. |
+| Apex still won't launch | Check the exact error shown by the game. This utility only addresses the Proxifier conflict. |
+
+## Verify the download
+
+Run this in PowerShell from the download folder. Compare the result with [SHA256SUMS.txt](dist/SHA256SUMS.txt) for the published EXE.
+
+```powershell
+Get-FileHash .\ProxifierSwitch.exe -Algorithm SHA256
+```
 
 ## Build and test
 
-Clone the repository or extract its ZIP archive. From the project directory, run the following in PowerShell.
+Clone the repository or extract its ZIP archive. From the project root, run the following in PowerShell.
 
 ```powershell
 .\build.cmd --no-pause
 .\test.cmd --no-pause
 ```
 
-The build uses the 64-bit .NET Framework C# compiler and writes `dist\ProxifierSwitch.exe`. No package restore is needed.
+**Build** uses the 64-bit .NET Framework compiler (`csc.exe`) and writes `dist\ProxifierSwitch.exe`. It requires no package restore or Proxifier installation.
 
-The 23 checks use a separate test process and a simulated driver. They cover exit from the tray, restart order, confirmation on timeout, and protection against closing the wrong process. The tests read the Exit menu resource from the installed Proxifier 4.14 executable without running it. They do not switch the live driver or launch Apex.
+**Tests** run 23 checks against a separate test process and a simulated driver. They cover exit from the tray, restart order, timeout handling and protection against closing the wrong process. The suite reads the Exit menu resource from the installed Proxifier 4.14 executable. It never launches Proxifier or Apex and never changes the live driver.
