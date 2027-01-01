@@ -13,8 +13,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Jhnvlglmlbrt/proxifier-switch/raw/refs/heads/main/dist/ProxifierSwitch.exe"><strong>Download v1.2.1 for Windows x64</strong></a>
-  · <a href="dist/SHA256SUMS.txt">SHA-256</a>
+  <a href="https://github.com/Jhnvlglmlbrt/proxifier-switch/releases/download/v1.2.1/ProxifierSwitch.exe"><strong>Download v1.2.1 for Windows x64</strong></a>
+  · <a href="https://github.com/Jhnvlglmlbrt/proxifier-switch/releases/tag/v1.2.1">Release notes</a>
+  · <a href="https://github.com/Jhnvlglmlbrt/proxifier-switch/releases/download/v1.2.1/SHA256SUMS.txt">SHA-256</a>
   · <a href="#build-and-test">Build from source</a>
 </p>
 
@@ -69,7 +70,7 @@ The [XML manifest](src/app.manifest) requests administrator rights and declares 
 
 ## Verify the download
 
-Run this in PowerShell from the download folder. Compare the result with [SHA256SUMS.txt](dist/SHA256SUMS.txt) for the published EXE.
+Run this in PowerShell from the download folder. Compare the result with [SHA256SUMS.txt](https://github.com/Jhnvlglmlbrt/proxifier-switch/releases/download/v1.2.1/SHA256SUMS.txt) for the published EXE.
 
 ```powershell
 Get-FileHash .\ProxifierSwitch.exe -Algorithm SHA256
