@@ -13,14 +13,25 @@ if not exist "assets\ProxifierSwitch.ico" (
 if not exist "dist\" mkdir "dist"
 if not exist "dist\" goto failed
 
-"%CSC%" /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 ^
-    /win32manifest:src\app.manifest /win32icon:assets\ProxifierSwitch.ico ^
-    /reference:System.ServiceProcess.dll /out:dist\ProxifierSwitch.exe ^
-    src\Switch.cs src\ProxifierApp.cs src\ProxifierExit.cs
+call :build ProxifierSwitch.exe
 if errorlevel 1 goto failed
-echo Built "%CD%\dist\ProxifierSwitch.exe".
+call :build ProxifierSwitch-RU.exe /define:RUSSIAN
+if errorlevel 1 goto failed
+
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -Command ^
+    "$ErrorActionPreference='Stop'; $lines = foreach ($name in 'ProxifierSwitch.exe','ProxifierSwitch-RU.exe') { $sha = [Security.Cryptography.SHA256]::Create(); try { $hash = $sha.ComputeHash([IO.File]::ReadAllBytes([IO.Path]::Combine('dist',$name))) } finally { $sha.Dispose() }; [BitConverter]::ToString($hash).Replace('-','').ToLowerInvariant() + '  ' + $name }; [IO.File]::WriteAllLines('dist\SHA256SUMS.txt',[string[]]$lines,[Text.Encoding]::ASCII)"
+if errorlevel 1 goto failed
+echo Wrote "%CD%\dist\SHA256SUMS.txt".
 set "RESULT=0"
 goto finish
+
+:build
+"%CSC%" /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 %~2 ^
+    /win32manifest:src\app.manifest /win32icon:assets\ProxifierSwitch.ico ^
+    /reference:System.ServiceProcess.dll /out:dist\%~1 src\*.cs
+if errorlevel 1 exit /b 1
+echo Built "%CD%\dist\%~1".
+exit /b 0
 
 :failed
 echo Operation failed. See the messages above.

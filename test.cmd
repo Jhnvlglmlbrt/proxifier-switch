@@ -14,15 +14,23 @@ if not exist "dist\tests\" goto failed
 "%CSC%" /nologo /target:winexe /platform:x64 /codepage:65001 ^
     /out:dist\tests\PxsTrayFixture12.exe tests\TrayFixture.cs
 if errorlevel 1 goto failed
-"%CSC%" /nologo /target:exe /platform:x64 /optimize+ /codepage:65001 ^
-    /main:Tests /reference:System.ServiceProcess.dll /out:dist\tests\Tests.exe ^
-    src\Switch.cs src\ProxifierApp.cs src\ProxifierExit.cs tests\Tests.cs tests\Legacy.cs
+
+call :suite English Tests.exe
 if errorlevel 1 goto failed
-"dist\tests\Tests.exe"
+call :suite Russian Tests-RU.exe /define:RUSSIAN
 if errorlevel 1 goto failed
-echo All tests passed.
+echo All tests passed in both languages.
 set "RESULT=0"
 goto finish
+
+:suite
+echo Running %~1 tests...
+"%CSC%" /nologo /target:exe /platform:x64 /optimize+ /codepage:65001 %~3 ^
+    /main:Tests /reference:System.ServiceProcess.dll /out:dist\tests\%~2 ^
+    src\*.cs tests\*.cs
+if errorlevel 1 exit /b 1
+"dist\tests\%~2"
+exit /b %errorlevel%
 
 :failed
 echo Operation failed. See the messages above.

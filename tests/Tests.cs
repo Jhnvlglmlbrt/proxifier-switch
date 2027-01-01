@@ -45,6 +45,37 @@ class Tests {
             Check(ProxifierExit.ResourceExit(source)==0x803f,"Verified File / Exit on installed 4.14 resources (0x803f)");
             Check(ProxifierExit.ResourceExit(fixture)==0,"Absent resource does not invent an exit command");
         });
+        Case("language",delegate{
+#if RUSSIAN
+            const string on="Драйвер работает",off="Драйвер остановлен",start="Запустить",stop="Остановить";
+            const string opened="Proxifier открыт.",closed="Proxifier закрыт.",cancel="Отмена",force="Завершить";
+            const string missing="не установлен",denied="Доступ запрещён",dialog="диалог",failed="не закрылся";
+#else
+            const string on="Driver running",off="Driver stopped",start="Start",stop="Stop";
+            const string opened="Proxifier is open.",closed="Proxifier is closed.",cancel="Cancel",force="Force quit";
+            const string missing="not installed",denied="Access denied",dialog="dialog",failed="still running";
+#endif
+            using(var f=new SwitchWindow()){
+                var b=f.Controls.OfType<Button>().ToArray();
+                var labels=f.Controls.OfType<Label>().OrderBy(x=>x.Top).ToArray();
+                Check(b[0].Text==start && b[1].Text==stop,"localized Start and Stop");
+                f.Display(ServiceControllerStatus.Running,true);
+                Check(labels[1].Text==on && labels[2].Text.StartsWith(opened),"localized running state");
+                f.Display(ServiceControllerStatus.Stopped,false);
+                Check(labels[1].Text==off && labels[2].Text.StartsWith(closed),"localized stopped state");
+                f.DisplayError(new InvalidOperationException("system text",new System.ComponentModel.Win32Exception(1060,"system text")));
+                Check(labels[2].Text.Contains(missing) && b.All(x=>!x.Enabled),"localized missing-driver state and disabled controls");
+            }
+            Check(SwitchWindow.Explain(new System.ComponentModel.Win32Exception(5,"mock OS")).Contains(denied),"localized access denied");
+            Check(SwitchWindow.Explain(new System.ComponentModel.Win32Exception(9999,"mock OS")).Contains("9999") && !SwitchWindow.Explain(new System.ComponentModel.Win32Exception(9999,"mock OS")).Contains("mock OS"),"OS errors preserve code without mixing languages");
+            Check(SwitchWindow.Explain(new System.TimeoutException("mock OS"))==Ui.Timeout,"localized timeout");
+            Check(SwitchWindow.Explain(new ApplicationException(Ui.WaitingDialog)).Contains(dialog),"localized dialog warning");
+            using(var ask=SwitchDialog.ForConfirmation(Ui.NoExit)){
+                Check(ask.Controls.OfType<Label>().Any(l=>l.Text.Contains(failed)),"localized exit failure");
+                Check(ask.Controls.OfType<Button>().Any(b=>b.Text==force && b.DialogResult==DialogResult.Yes),"explicit force-quit action");
+                Check(((Button)ask.CancelButton).Text==cancel && ask.AcceptButton==ask.CancelButton,"Cancel is the safe default");
+            }
+        });
         Case("buttons",delegate{
             using(var f=new SwitchWindow()){
                 var buttons=f.Controls.OfType<Button>().ToArray();
@@ -61,7 +92,7 @@ class Tests {
             Check(!oldSent && !host.WaitForExit(600),"1.1 cannot close this hidden test window");
             var app=new ProxifierApp(fixture,source,delegate{},delegate{throw new Exception("force should not be needed");},2200);
             app.SetOpen(false);
-            Check(host.HasExited && host.ExitCode==0,"1.2.1 closes the same process via Exit with exit code 0");
+            Check(host.HasExited && host.ExitCode==0,"1.3.0 closes the same process via Exit with exit code 0");
         });
         Case("round trip",delegate{
             bool driver=false;int count=0;
@@ -98,7 +129,7 @@ class Tests {
             Spawn("dialog");bool called=false,driver=true;
             var app=new ProxifierApp(fixture,source,delegate{},delegate{called=true;return true;},450);
             bool error=false;
-            try{SwitchWindow.Sequence(false,app.SetOpen,x=>driver=x);}catch(ApplicationException e){error=e.Message.Contains("диалог");}
+            try{SwitchWindow.Sequence(false,app.SetOpen,x=>driver=x);}catch(ApplicationException e){error=e.Message==Ui.WaitingDialog;}
             Check(error && driver && !called && !host.HasExited,"disabled frame blocks force and driver change");
         });
         Case("driver failure",delegate{

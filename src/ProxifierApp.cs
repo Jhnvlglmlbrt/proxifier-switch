@@ -24,12 +24,12 @@ internal sealed class ProxifierApp {
                 try {
                     if(p.HasExited)continue;
                     if(p.SessionId!=session) {
-                        if(strict)throw new ApplicationException("Proxifier работает в другом сеансе Windows. Драйвер не изменён.");
+                        if(strict)throw new ApplicationException(Ui.DifferentSession);
                         continue;
                     }
                     if(!String.Equals(p.MainModule.FileName,exe,StringComparison.OrdinalIgnoreCase))
-                        throw new ApplicationException("Найдена другая копия Proxifier. Проверь путь и закрой её вручную.");
-                    if(selected!=null)throw new ApplicationException("Открыто несколько копий Proxifier. Оставь только одну.");
+                        throw new ApplicationException(Ui.WrongPath);
+                    if(selected!=null)throw new ApplicationException(Ui.Duplicates);
                     selected=p;
                 }catch(InvalidOperationException){if(!p.HasExited)throw;}
                  catch(System.ComponentModel.Win32Exception){if(!p.HasExited)throw;}
@@ -41,11 +41,11 @@ internal sealed class ProxifierApp {
     internal bool IsOpen(){using(var p=Find(false))return p!=null;}
     internal void EnsureClosed(){
         using(var p=Find(true)) if(p!=null)
-            throw new ApplicationException("Proxifier снова запущен. Для безопасности драйвер оставлен без изменений.");
+            throw new ApplicationException(Ui.Reopened);
     }
     static void CheckPrompt(IntPtr frame,int pid) {
         if(ProxifierExit.Blocked(frame,pid))
-            throw new ApplicationException("Proxifier ждёт ответа в диалоговом окне. Проверь его, затем повтори остановку. Драйвер не изменён.");
+            throw new ApplicationException(Ui.WaitingDialog);
     }
     void Close(Process p) {
         int pid=p.Id;
@@ -56,7 +56,7 @@ internal sealed class ProxifierApp {
         int cmd=ProxifierExit.SendExit(frame,pid,menuSource);
         if(p.WaitForExit(cmd==0?700:exitTimeout))return;
         CheckPrompt(frame,pid);
-        string reason=cmd==0?"Не удалось найти меню выхода Proxifier.":"Proxifier не завершил работу после команды «Выход».";
+        string reason=cmd==0 ? Ui.NoMenu : Ui.NoExit;
         if(!allowKill(reason))throw new OperationCanceledException();
         if(p.HasExited)return;
         CheckPrompt(frame,pid);
@@ -64,9 +64,9 @@ internal sealed class ProxifierApp {
         using(var same=Find(true)) {
             if(p.HasExited)return;
             if(same==null || same.Id!=pid || same.StartTime!=p.StartTime)
-                throw new ApplicationException("Процесс Proxifier изменился. Остановка отменена.");
+                throw new ApplicationException(Ui.ProcessChanged);
             try { p.Kill(); } catch(InvalidOperationException){if(!p.HasExited)throw;}
-            if(!p.WaitForExit(5000))throw new ApplicationException("Windows не завершила Proxifier. Драйвер не изменён.");
+            if(!p.WaitForExit(5000))throw new ApplicationException(Ui.NotTerminated);
         }
     }
     internal void SetOpen(bool on) {
@@ -77,7 +77,7 @@ internal sealed class ProxifierApp {
             return;
         }
         if(IsOpen())return;
-        if(!File.Exists(exe))throw new FileNotFoundException("Не найден "+exe);
+        if(!File.Exists(exe))throw new FileNotFoundException(Ui.MissingApp,exe);
         launch();
         var wait=Stopwatch.StartNew();
         while(wait.ElapsedMilliseconds<15000) {
@@ -86,6 +86,6 @@ internal sealed class ProxifierApp {
             }
             Thread.Sleep(200);
         }
-        throw new ApplicationException("Драйвер запущен, но запуск Proxifier не подтверждён. Проверь окно приложения.");
+        throw new ApplicationException(Ui.NotStarted);
     }
 }

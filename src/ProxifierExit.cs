@@ -101,7 +101,7 @@ internal static class ProxifierExit {
         if(command==0 || !Belongs(h,pid))return 0;
         if(!PostMessage(h,0x0111,(IntPtr)command,IntPtr.Zero)) {
             int error=Marshal.GetLastWin32Error();
-            if(error==5) throw new ApplicationException("Windows отклонила команду выхода из Proxifier. Драйвер не изменён.");
+            if(error==5) throw new ApplicationException(Ui.ExitDenied);
             throw new Win32Exception(error);
         }
         return command;
