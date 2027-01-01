@@ -1,0 +1,9 @@
+/dist/tests/
+*.pdb
+*.user
+*.suo
+.vs/
+obj/
+bin/
+Thumbs.db
+Desktop.ini
